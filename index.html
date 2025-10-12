@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>La pronominalisation</title>
+
+    <!-- Import de Comic Neue si Comic Sans MS n'est pas disponible -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        font-family: "Comic Sans MS", "Comic Neue", sans-serif;
+        background: #e0f7fa;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        position: relative;
+      }
+      #container {
+        max-width: 1000px;
+        text-align: center;
+      }
+      .sentence {
+        font-size: clamp(1.5em, 5vw, 3em);
+        margin: 0 0 60px 0;
+        line-height: 1.2;
+      }
+      .word {
+        cursor: pointer;
+        display: inline-block;
+        padding: 4px 6px;
+        transition: background 0.3s, border 0.3s;
+      }
+      .word.selected {
+        background-color: rgba(255, 255, 0, 0.3);
+      }
+      .subject-complete {
+        text-decoration: underline;
+        text-decoration-color: yellow;
+        text-decoration-thickness: 6px;
+        text-underline-offset: 5px;
+        white-space: nowrap;
+        display: inline-block;
+      }
+      .verb-found {
+        border: 2px solid red;
+        border-radius: 4px;
+        padding: 0 4px;
+      }
+      .buttons-row {
+        margin: 40px 0;
+      }
+      .btn {
+        padding: 14px 24px;
+        margin: 6px;
+        font-family: "Comic Sans MS", "Comic Neue", sans-serif;
+        cursor: pointer;
+        border-radius: 12px;
+        border: 3px solid;
+        font-size: 1.2em;
+      }
+      #subjectBtn {
+        background-color: #ffd700;
+        border-color: #b8860b;
+        color: black;
+        text-decoration: underline;
+      }
+      #verbBtn {
+        background-color: #ff6961;
+        border-color: #8b0000;
+        color: black;
+      }
+      .pronounBtn {
+        background-color: #dcafff;
+        border: 3px solid #6a0dad;
+        color: black;
+      }
+      #feedback {
+        font-size: 1.5em;
+        margin-top: 20px;
+        height: 30px;
+      }
+      #stats {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        text-align: right;
+        font-size: 1.2em;
+      }
+      .nav-btn {
+        position: fixed;
+        top: 10px;
+        padding: 10px 20px;
+        font-family: "Comic Sans MS", "Comic Neue", sans-serif;
+        font-size: 1.2em;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      #prevBtn {
+        left: 10px;
+        background-color: #cccccc;
+        border: 2px solid #999999;
+      }
+      #nextBtn {
+        right: 10px;
+        background-color: #cccccc;
+        border: 2px solid #999999;
+      }
+    </style>
+  </head>
+  <body>
+    <button class="nav-btn" id="prevBtn">Précédent</button>
+    <button class="nav-btn" id="nextBtn">Suivant</button>
+
+    <div id="container">
+      <div class="sentence" id="sentence"></div>
+      <div class="buttons-row">
+        <button class="btn" id="subjectBtn">Sujet</button>
+        <button class="btn" id="verbBtn">Verbe</button>
+      </div>
+      <div class="buttons-row" id="pronouns">
+        <button class="btn pronounBtn">je</button>
+        <button class="btn pronounBtn">tu</button>
+        <button class="btn pronounBtn">il</button>
+        <button class="btn pronounBtn">elle</button>
+        <button class="btn pronounBtn">nous</button>
+        <button class="btn pronounBtn">vous</button>
+        <button class="btn pronounBtn">ils</button>
+        <button class="btn pronounBtn">elles</button>
+      </div>
+      <div id="feedback"></div>
+    </div>
+
+    <div id="stats">
+      Réussites: <span id="success">0</span><br />
+      Erreurs: <span id="fail">0</span>
+    </div>
+
+    <script>
+      const sentences = [
+        {
+          text: "Le chat noir dort sur le canapé.",
+          subject: "Le chat noir",
+          verb: "dort",
+          pronoun: "il",
+        },
+        {
+          text: "Le chien court derrière une balle.",
+          subject: "Le chien",
+          verb: "court",
+          pronoun: "il",
+        },
+        {
+          text: "Le lion rugit dans la savane.",
+          subject: "Le lion",
+          verb: "rugit",
+          pronoun: "il",
+        },
+        {
+          text: "Le cheval galope dans le pré.",
+          subject: "Le cheval",
+          verb: "galope",
+          pronoun: "il",
+        },
+        {
+          text: "L’éléphant trempe sa trompe dans l’eau.",
+          subject: "L’éléphant",
+          verb: "trempe",
+          pronoun: "il",
+        },
+        {
+          text: "Mon frère joue avec des Lego.",
+          subject: "Mon frère",
+          verb: "joue",
+          pronoun: "il",
+        },
+        {
+          text: "Le renard explore le bois.",
+          subject: "Le renard",
+          verb: "explore",
+          pronoun: "il",
+        },
+        {
+          text: "L’astronaute flotte dans l’espace.",
+          subject: "L’astronaute",
+          verb: "flotte",
+          pronoun: "il",
+        },
+        {
+          text: "Le pompier éteint un incendie.",
+          subject: "Le pompier",
+          verb: "éteint",
+          pronoun: "il",
+        },
+        {
+          text: "Le garçon ramasse des coquillages.",
+          subject: "Le garçon",
+          verb: "ramasse",
+          pronoun: "il",
+        },
+        {
+          text: "Le singe grimpe aux arbres.",
+          subject: "Le singe",
+          verb: "grimpe",
+          pronoun: "il",
+        },
+        {
+          text: "Le bébé rit aux éclats.",
+          subject: "Le bébé",
+          verb: "rit",
+          pronoun: "il",
+        },
+        {
+          text: "Le moineau picore des graines.",
+          subject: "Le moineau",
+          verb: "picore",
+          pronoun: "il",
+        },
+        {
+          text: "Le joueur de tennis frappe la balle.",
+          subject: "Le joueur de tennis",
+          verb: "frappe",
+          pronoun: "il",
+        },
+        {
+          text: "Le professeur écrit au tableau.",
+          subject: "Le professeur",
+          verb: "écrit",
+          pronoun: "il",
+        },
+        {
+          text: "Le chaton joue avec une pelote.",
+          subject: "Le chaton",
+          verb: "joue",
+          pronoun: "il",
+        },
+        {
+          text: "Le robot nettoie le sol.",
+          subject: "Le robot",
+          verb: "nettoie",
+          pronoun: "il",
+        },
+        {
+          text: "Le pêcheur jette son filet dans le lac.",
+          subject: "Le pêcheur",
+          verb: "jette",
+          pronoun: "il",
+        },
+        {
+          text: "Le joueur de football dribble le ballon.",
+          subject: "Le joueur de football",
+          verb: "dribble",
+          pronoun: "il",
+        },
+        {
+          text: "Le chien guide son maître.",
+          subject: "Le chien",
+          verb: "guide",
+          pronoun: "il",
+        },
+
+        {
+          text: "La ballerine répète sa chorégraphie.",
+          subject: "La ballerine",
+          verb: "répète",
+          pronoun: "elle",
+        },
+        {
+          text: "La scientifique analyse des échantillons.",
+          subject: "La scientifique",
+          verb: "analyse",
+          pronoun: "elle",
+        },
+        {
+          text: "La sorcière prépare une potion magique.",
+          subject: "La sorcière",
+          verb: "prépare",
+          pronoun: "elle",
+        },
+        {
+          text: "La journaliste écrit un article.",
+          subject: "La journaliste",
+          verb: "écrit",
+          pronoun: "elle",
+        },
+        {
+          text: "La chanteuse enregistre une chanson.",
+          subject: "La chanteuse",
+          verb: "enregistre",
+          pronoun: "elle",
+        },
+        {
+          text: "La bibliothécaire classe des livres.",
+          subject: "La bibliothécaire",
+          verb: "classe",
+          pronoun: "elle",
+        },
+        {
+          text: "La tortue avance lentement sur le sable.",
+          subject: "La tortue",
+          verb: "avance",
+          pronoun: "elle",
+        },
+        {
+          text: "La chatte joue avec un papillon.",
+          subject: "La chatte",
+          verb: "joue",
+          pronoun: "elle",
+        },
+        {
+          text: "La vétérinaire soigne mon chien Baxter.",
+          subject: "La vétérinaire",
+          verb: "soigne",
+          pronoun: "elle",
+        },
+        {
+          text: "La danseuse saute sur la scène.",
+          subject: "La danseuse",
+          verb: "saute",
+          pronoun: "elle",
+        },
+        {
+          text: "La petite sirène nage près des coraux.",
+          subject: "La petite sirène",
+          verb: "nage",
+          pronoun: "elle",
+        },
+        {
+          text: "La peintre termine son tableau.",
+          subject: "La peintre",
+          verb: "termine",
+          pronoun: "elle",
+        },
+        {
+          text: "La pianiste répète une mélodie.",
+          subject: "La pianiste",
+          verb: "répète",
+          pronoun: "elle",
+        },
+        {
+          text: "La détective observe des indices.",
+          subject: "La détective",
+          verb: "observe",
+          pronoun: "elle",
+        },
+        {
+          text: "La fée distribue des étincelles.",
+          subject: "La fée",
+          verb: "distribue",
+          pronoun: "elle",
+        },
+        {
+          text: "La chef cuisine un plat délicieux.",
+          subject: "La chef",
+          verb: "cuisine",
+          pronoun: "elle",
+        },
+        {
+          text: "La lionne protège ses petits.",
+          subject: "La lionne",
+          verb: "protège",
+          pronoun: "elle",
+        },
+        {
+          text: "La cycliste pédale sur la route.",
+          subject: "La cycliste",
+          verb: "pédale",
+          pronoun: "elle",
+        },
+
+        {
+          text: "Ma sœur et moi faisons un puzzle.",
+          subject: "Ma sœur et moi",
+          verb: "faisons",
+          pronoun: "nous",
+        },
+        {
+          text: "Mes amis et moi explorons une grotte.",
+          subject: "Mes amis et moi",
+          verb: "explorons",
+          pronoun: "nous",
+        },
+        {
+          text: "Ma famille et moi sommes au zoo.",
+          subject: "Ma famille et moi",
+          verb: "sommes",
+          pronoun: "nous",
+        },
+        {
+          text: "Mon cousin et moi jouons aux cartes.",
+          subject: "Mon cousin et moi",
+          verb: "jouons",
+          pronoun: "nous",
+        },
+        {
+          text: "Ma sœur et moi faisons de la peinture.",
+          subject: "Ma sœur et moi",
+          verb: "faisons",
+          pronoun: "nous",
+        },
+        {
+          text: "Mes amis et moi visitons un musée.",
+          subject: "Mes amis et moi",
+          verb: "visitons",
+          pronoun: "nous",
+        },
+        {
+          text: "Mon frère et moi jouons au badminton.",
+          subject: "Mon frère et moi",
+          verb: "jouons",
+          pronoun: "nous",
+        },
+        {
+          text: "Ma famille et moi faisons du jardinage.",
+          subject: "Ma famille et moi",
+          verb: "faisons",
+          pronoun: "nous",
+        },
+        {
+          text: "Maman et moi construisons un bateau.",
+          subject: "Maman et moi",
+          verb: "construisons",
+          pronoun: "nous",
+        },
+        {
+          text: "Mes amis et moi organisons une fête.",
+          subject: "Mes amis et moi",
+          verb: "organisons",
+          pronoun: "nous",
+        },
+        {
+          text: "Mon frère et moi écrivons une histoire.",
+          subject: "Mon frère et moi",
+          verb: "écrivons",
+          pronoun: "nous",
+        },
+        {
+          text: "Ma sœur et moi faisons des expériences.",
+          subject: "Ma sœur et moi",
+          verb: "faisons",
+          pronoun: "nous",
+        },
+        {
+          text: "Mes cousins et moi ramassons des feuilles dans le parc.",
+          subject: "Mes cousins et moi",
+          verb: "ramassons",
+          pronoun: "nous",
+        },
+        {
+          text: "Mon frère et moi observons les étoiles.",
+          subject: "Mon frère et moi",
+          verb: "observons",
+          pronoun: "nous",
+        },
+        {
+          text: "Ma famille et moi faisons du vélo.",
+          subject: "Ma famille et moi",
+          verb: "faisons",
+          pronoun: "nous",
+        },
+        {
+          text: "Mes amis et moi jouons aux échecs.",
+          subject: "Mes amis et moi",
+          verb: "jouons",
+          pronoun: "nous",
+        },
+        {
+          text: "Ma sœur et moi faisons un gâteau.",
+          subject: "Ma sœur et moi",
+          verb: "faisons",
+          pronoun: "nous",
+        },
+        {
+          text: "Mon cousin et moi allons au zoo.",
+          subject: "Mon cousin et moi",
+          verb: "allons",
+          pronoun: "nous",
+        },
+        {
+          text: "Ma famille et moi regardons un film.",
+          subject: "Ma famille et moi",
+          verb: "regardons",
+          pronoun: "nous",
+        },
+
+        {
+          text: "Ma sœur et toi préparez le dîner.",
+          subject: "Ma sœur et toi",
+          verb: "préparez",
+          pronoun: "vous",
+        },
+        {
+          text: "Ma cousine et toi lisez un livre.",
+          subject: "Ma cousine et toi",
+          verb: "lisez",
+          pronoun: "vous",
+        },
+        {
+          text: "Tes voisins et toi plantez des fleurs dans le jardin.",
+          subject: "Tes voisins et toi",
+          verb: "plantez",
+          pronoun: "vous",
+        },
+        {
+          text: "Ton père et toi regardez un match.",
+          subject: "Ton père et toi",
+          verb: "regardez",
+          pronoun: "vous",
+        },
+        {
+          text: "Mon ami et toi faites du vélo.",
+          subject: "Mon ami et toi",
+          verb: "faites",
+          pronoun: "vous",
+        },
+        {
+          text: "Tes cousins et toi jouez aux cartes.",
+          subject: "Tes cousins et toi",
+          verb: "jouez",
+          pronoun: "vous",
+        },
+        {
+          text: "Ton frère et toi construisez un bateau.",
+          subject: "Ton frère et toi",
+          verb: "construisez",
+          pronoun: "vous",
+        },
+        {
+          text: "Tes parents et toi observez les étoiles.",
+          subject: "Tes parents et toi",
+          verb: "observez",
+          pronoun: "vous",
+        },
+        {
+          text: "Mon oncle et toi préparez un gâteau.",
+          subject: "Mon oncle et toi",
+          verb: "préparez",
+          pronoun: "vous",
+        },
+        {
+          text: "Tes amis et toi chantez une chanson.",
+          subject: "Tes amis et toi",
+          verb: "chantez",
+          pronoun: "vous",
+        },
+        {
+          text: "Ton papa et toi écrivez une histoire.",
+          subject: "Ton papa et toi",
+          verb: "écrivez",
+          pronoun: "vous",
+        },
+        {
+          text: "Mes cousins et toi explorez la forêt.",
+          subject: "Mes cousins et toi",
+          verb: "explorez",
+          pronoun: "vous",
+        },
+        {
+          text: "Ton amie et toi faites de la peinture.",
+          subject: "Ton amie et toi",
+          verb: "faites",
+          pronoun: "vous",
+        },
+        {
+          text: "Jules et toi ramassez des feuilles.",
+          subject: "Jules et toi",
+          verb: "ramassez",
+          pronoun: "vous",
+        },
+        {
+          text: "Ton père et toi photographiez des animaux au zoo.",
+          subject: "Ton père et toi",
+          verb: "photographiez",
+          pronoun: "vous",
+        },
+
+        {
+          text: "Les garçons construisent un château.",
+          subject: "Les garçons",
+          verb: "construisent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les chiens courent dans le champ.",
+          subject: "Les chiens",
+          verb: "courent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les singes sautent dans l'arbre.",
+          subject: "Les singes",
+          verb: "sautent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les oiseaux migrateurs traversent le ciel.",
+          subject: "Les oiseaux migrateurs",
+          verb: "traversent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les étudiants font des recherches.",
+          subject: "Les étudiants",
+          verb: "font",
+          pronoun: "ils",
+        },
+        {
+          text: "Les lions chassent dans la savane.",
+          subject: "Les lions",
+          verb: "chassent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les enfants explorent un vieux grenier.",
+          subject: "Les enfants",
+          verb: "explorent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les pompiers éteignent un incendie.",
+          subject: "Les pompiers",
+          verb: "éteignent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les musiciens répètent un concert.",
+          subject: "Les musiciens",
+          verb: "répètent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les robots assemblent des voitures.",
+          subject: "Les robots",
+          verb: "assemblent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les astronautes préparent la fusée.",
+          subject: "Les astronautes",
+          verb: "préparent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les garçons construisent un radeau.",
+          subject: "Les garçons",
+          verb: "construisent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les médecins observent des bactéries.",
+          subject: "Les médecins",
+          verb: "observent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les joueurs de football marquent un but.",
+          subject: "Les joueurs de football",
+          verb: "marquent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les renards traversent le champ la nuit.",
+          subject: "Les renards",
+          verb: "traversent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les enfants découvrent des fossiles.",
+          subject: "Les enfants",
+          verb: "découvrent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les chiens rapportent les bâtons.",
+          subject: "Les chiens",
+          verb: "rapportent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les garçons écrivent des cartes postales.",
+          subject: "Les garçons",
+          verb: "écrivent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les oiseaux construisent un nid.",
+          subject: "Les oiseaux",
+          verb: "construisent",
+          pronoun: "ils",
+        },
+        {
+          text: "Les enfants font des bulles de savon.",
+          subject: "Les enfants",
+          verb: "font",
+          pronoun: "ils",
+        },
+
+        {
+          text: "Les femmes jardinent dans le parc.",
+          subject: "Les femmes",
+          verb: "jardinent",
+          pronoun: "elles",
+        },
+        {
+          text: "Les filles font un exposé en groupe.",
+          subject: "Les filles",
+          verb: "font",
+          pronoun: "elles",
+        },
+        {
+          text: "Les danseuses répètent une chorégraphie.",
+          subject: "Les danseuses",
+          verb: "répètent",
+          pronoun: "elles",
+        },
+        {
+          text: "Les abeilles butinent les fleurs.",
+          subject: "Les abeilles",
+          verb: "butinent",
+          pronoun: "elles",
+        },
+        {
+          text: "Marie et Justine observent des étoiles.",
+          subject: "Marie et Justine",
+          verb: "observent",
+          pronoun: "elles",
+        },
+        {
+          text: "Lisa et Zoé dessinent un arbre.",
+          subject: "Lisa et Zoé",
+          verb: "dessinent",
+          pronoun: "elles",
+        },
+        {
+          text: "Ma tante et ma maman vont au cinéma.",
+          subject: "Ma tante et ma maman",
+          verb: "vont",
+          pronoun: "elles",
+        },
+        {
+          text: "Les chanteuses répètent une chanson.",
+          subject: "Les chanteuses",
+          verb: "répètent",
+          pronoun: "elles",
+        },
+        {
+          text: "Les lionnes protègent leurs petits.",
+          subject: "Les lionnes",
+          verb: "protègent",
+          pronoun: "elles",
+        },
+        {
+          text: "Les étudiantes construisent un robot.",
+          subject: "Les étudiantes",
+          verb: "construisent",
+          pronoun: "elles",
+        },
+        {
+          text: "Les filles explorent une grotte.",
+          subject: "Les filles",
+          verb: "explorent",
+          pronoun: "elles",
+        },
+        {
+          text: "Les mères racontent des histoires.",
+          subject: "Les mères",
+          verb: "racontent",
+          pronoun: "elles",
+        },
+        {
+          text: "Les musiciennes jouent du violon.",
+          subject: "Les musiciennes",
+          verb: "jouent",
+          pronoun: "elles",
+        },
+        {
+          text: "Les sorcières préparent des potions.",
+          subject: "Les sorcières",
+          verb: "préparent",
+          pronoun: "elles",
+        },
+        {
+          text: "Les maîtresses corrigent des copies.",
+          subject: "Les maîtresses",
+          verb: "corrigent",
+          pronoun: "elles",
+        },
+        {
+          text: "Les vaches courent dans le pré.",
+          subject: "Les vaches",
+          verb: "courent",
+          pronoun: "elles",
+        },
+        {
+          text: "Les magiciennes font un tour de magie.",
+          subject: "Les magiciennes",
+          verb: "font",
+          pronoun: "elles",
+        },
+        {
+          text: "Les étudiantes observent des plantes.",
+          subject: "Les étudiantes",
+          verb: "observent",
+          pronoun: "elles",
+        },
+        {
+          text: "Les fées distribuent des étincelles.",
+          subject: "Les fées",
+          verb: "distribuent",
+          pronoun: "elles",
+        },
+        {
+          text: "Ces filles observent les oiseaux.",
+          subject: "Ces filles",
+          verb: "observent",
+          pronoun: "elles",
+        },
+      ];
+
+      // Mélange des phrases
+      function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [array[i], array[j]] = [array[j], array[i]];
+        }
+      }
+
+      shuffle(sentences);
+
+      let currentIndex = 0;
+      let successes = 0;
+      let failures = 0;
+      let selectingSubject = false;
+      let selectingVerb = false;
+      let selectedSubjectWords = new Set();
+      let verbSelected = false;
+
+      const sentenceEl = document.getElementById("sentence");
+      const feedbackEl = document.getElementById("feedback");
+      const successEl = document.getElementById("success");
+      const failEl = document.getElementById("fail");
+      const subjectBtn = document.getElementById("subjectBtn");
+      const verbBtn = document.getElementById("verbBtn");
+      const pronounBtns = document.querySelectorAll(".pronounBtn");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+
+      function displaySentence() {
+        const sentence = sentences[currentIndex];
+        sentenceEl.innerHTML = "";
+        const words = sentence.text.split(" ");
+
+        words.forEach((word) => {
+          const span = document.createElement("span");
+          span.textContent = word;
+          span.className = "word";
+          span.addEventListener("click", () => handleWordClick(span));
+          sentenceEl.appendChild(span);
+          sentenceEl.appendChild(document.createTextNode(" "));
+        });
+
+        selectedSubjectWords.clear();
+        verbSelected = false;
+        selectingSubject = false;
+        selectingVerb = false;
+        feedbackEl.textContent = "";
+
+        pronounBtns.forEach((btn) => (btn.style.backgroundColor = "#dcafff"));
+      }
+
+      function handleWordClick(span) {
+        const sentence = sentences[currentIndex];
+        const word = span.textContent.replace(/[.,!?]/g, "");
+
+        const subjectWords = sentence.subject.split(" ");
+
+        if (selectingSubject && subjectWords.includes(word)) {
+          selectedSubjectWords.add(word);
+          span.classList.add("selected");
+
+          if (subjectWords.every((w) => selectedSubjectWords.has(w))) {
+            const spans = Array.from(sentenceEl.querySelectorAll(".word"));
+            let subjectText = subjectWords.join(" ");
+            let startIndex = spans.findIndex(
+              (s) => s.textContent.replace(/[.,!?]/g, "") === subjectWords[0]
+            );
+            let endIndex = spans.findIndex(
+              (s) =>
+                s.textContent.replace(/[.,!?]/g, "") ===
+                subjectWords[subjectWords.length - 1]
+            );
+            const subjectGroup = document.createElement("span");
+            subjectGroup.className = "subject-complete";
+            subjectGroup.textContent = subjectText;
+
+            for (let i = startIndex; i <= endIndex; i++) {
+              sentenceEl.removeChild(spans[i]);
+              if (i < endIndex)
+                sentenceEl.removeChild(sentenceEl.childNodes[startIndex]);
+            }
+            sentenceEl.insertBefore(
+              subjectGroup,
+              sentenceEl.childNodes[startIndex] || null
+            );
+          }
+        }
+
+        if (selectingVerb && word === sentence.verb) {
+          verbSelected = true;
+          span.classList.add("verb-found");
+        }
+      }
+
+      subjectBtn.addEventListener("click", () => {
+        selectingSubject = true;
+        selectingVerb = false;
+      });
+      verbBtn.addEventListener("click", () => {
+        selectingVerb = true;
+        selectingSubject = false;
+      });
+
+      pronounBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!verbSelected || selectedSubjectWords.size === 0) {
+            feedbackEl.textContent =
+              "Sélectionne d'abord le sujet et le verbe !";
+            return;
+          }
+          const correct = sentences[currentIndex].pronoun;
+          if (btn.textContent === correct) {
+            feedbackEl.textContent = "Bravo ! Tu es un champion !";
+            successes++;
+            successEl.textContent = successes;
+          } else {
+            feedbackEl.textContent = "Essaie encore !";
+            btn.style.backgroundColor = "#ff9999";
+            failures++;
+            failEl.textContent = failures;
+          }
+        });
+      });
+
+      prevBtn.addEventListener("click", () => {
+        if (currentIndex > 0) currentIndex--;
+        displaySentence();
+      });
+      nextBtn.addEventListener("click", () => {
+        if (currentIndex < sentences.length - 1) currentIndex++;
+        displaySentence();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          if (event.shiftKey) {
+            if (currentIndex > 0) currentIndex--;
+          } else {
+            if (currentIndex < sentences.length - 1) currentIndex++;
+          }
+          displaySentence();
+        }
+      });
+
+      displaySentence();
+    </script>
+  </body>
+</html>
